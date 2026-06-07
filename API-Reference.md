@@ -48,11 +48,15 @@ Composes and immediately broadcasts a poll to all targeted players. Their voting
 | `resultsVisible` | `boolean` | no | `true` | When `true`, live result bars update on the player display while the poll is open. |
 | `showVoters` | `string` | no | `"none"` | Controls who can see voter names per option. Accepted values: `"none"`, `"gm"`, `"all"`. |
 | `targetUserIds` | `string[]` | no | `[]` | Player user IDs to send the poll to. An empty array (the default) targets every connected player. |
+| `duration` | `number` | no | `0` | Countdown timer in **seconds** (integer, 1–3600). When set, a progress bar is shown to players and the poll closes automatically when time runs out. `0` (the default) means no timer. |
 
 > **`showVoters` values:**
 > - `"none"` — voter names are never shown to anyone.
 > - `"gm"` — only the GM sees who voted for each option in the results monitor.
 > - `"all"` — targeted players also see voter names alongside the result bars.
+
+> **`duration` auto-close behaviour:**
+> When the countdown reaches zero the module automatically closes the poll. Whether results are revealed follows the `resultsVisible` flag: if `true`, the final tally is pushed to players exactly as if the GM had clicked *End Poll*; if `false`, the poll closes silently.
 
 ---
 
@@ -123,6 +127,20 @@ await VisualPolls.startPoll({
     { text: "By the river" }
   ],
   showVoters: "all"   // every targeted player sees who voted for what
+});
+```
+
+#### Timed poll — auto-close after 30 seconds
+
+```js
+await VisualPolls.startPoll({
+  question: "Last chance — which way?",
+  options: [
+    { text: "Go left" },
+    { text: "Go right" }
+  ],
+  duration: 30,          // countdown bar shown; poll closes automatically
+  resultsVisible: true   // final tally revealed when time runs out
 });
 ```
 
@@ -216,18 +234,16 @@ await VisualPolls.startPoll({
 ### Timed poll — close after 30 seconds
 
 ```js
+// Native timer: the module closes the poll and reveals results automatically.
 await VisualPolls.startPoll({
   question: "Last chance — which way?",
   options: [
     { text: "Go left" },
     { text: "Go right" }
   ],
-  resultsVisible: true
+  duration: 30,          // seconds; players see a countdown bar
+  resultsVisible: true   // results revealed when the timer fires
 });
-
-setTimeout(async () => {
-  await VisualPolls.endPoll(true);  // reveal results when time is up
-}, 30_000);
 ```
 
 ### End current poll, start a new one immediately
@@ -264,6 +280,10 @@ console.log(poll.question);     // the poll question string
 console.log(poll.totalVoters);  // number of players who have voted
 console.log(poll.results);      // array of { text, count, percent, voters }
 console.log(poll.hasVoted(game.user.id)); // boolean
+
+// Timer fields (present when duration was set)
+console.log(poll.hasTimer);     // true if a countdown was configured
+console.log(poll.expiresAt);    // Unix timestamp (ms) when the poll auto-closes; 0 = no timer
 ```
 
 ### `poll.results` shape
